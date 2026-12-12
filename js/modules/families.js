@@ -20,6 +20,10 @@ const ALL_SUBCOLLECTIONS = [
 
 let familiesCache = [];
 
+function getFamilyName(family, fallback = "") {
+  return family?.name || family?.familyName || fallback;
+}
+
 async function deleteSubcollectionDocs(familyId, subName) {
   const subRef = collection(db, "families", familyId, subName);
   const snap = await getDocs(subRef);
@@ -48,7 +52,7 @@ function openEditFamilyModal(family, onUpdated) {
         </div>
         <div>
           <label for="edit-family-name" class="block text-sm font-medium text-slate-700 mb-1">Tên hộ gia đình</label>
-          <input id="edit-family-name" type="text" required value="${escapeHtml(family.familyName || "")}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input id="edit-family-name" type="text" required value="${escapeHtml(getFamilyName(family))}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
         </div>
         <div>
           <label for="edit-family-phone" class="block text-sm font-medium text-slate-700 mb-1">Số điện thoại khẩn cấp</label>
@@ -65,11 +69,11 @@ function openEditFamilyModal(family, onUpdated) {
   document.getElementById("cancel-edit-family")?.addEventListener("click", closeModal);
   document.getElementById("edit-family-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const familyName = document.getElementById("edit-family-name")?.value.trim() || "";
+    const name = document.getElementById("edit-family-name")?.value.trim() || "";
     const emergencyPhone = document.getElementById("edit-family-phone")?.value.trim() || "";
     const saveBtn = document.getElementById("save-edit-family");
 
-    if (!familyName) {
+    if (!name) {
       showToast("Tên hộ gia đình không được để trống.", "warning");
       return;
     }
@@ -81,10 +85,10 @@ function openEditFamilyModal(family, onUpdated) {
 
     try {
       await updateDoc(doc(db, "families", family.id), {
-        familyName,
+        name,
         emergencyPhone
       });
-      family.familyName = familyName;
+      family.name = name;
       family.emergencyPhone = emergencyPhone;
       closeModal();
       showToast("Đã cập nhật thông tin hộ gia đình.", "success");
@@ -102,7 +106,7 @@ function openEditFamilyModal(family, onUpdated) {
 
 async function openFamilyDetailsModal(family) {
   openModal(
-    `Chi tiết hộ: ${family.familyName || family.id}`,
+    `Chi tiết hộ: ${getFamilyName(family, family.id)}`,
     `
       <div class="space-y-4">
         <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
@@ -185,7 +189,7 @@ function openDeleteFamilyModal(family, onDeleted) {
       <div class="space-y-4">
         <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
           <p class="font-semibold mb-1">Cảnh báo: Hành động này không thể hoàn tác!</p>
-          <p>Hệ thống sẽ xóa toàn bộ dữ liệu con của hộ <strong>${escapeHtml(family.familyName || family.id)}</strong> bao gồm:
+          <p>Hệ thống sẽ xóa toàn bộ dữ liệu con của hộ <strong>${escapeHtml(getFamilyName(family, family.id))}</strong> bao gồm:
             <span class="font-mono text-xs">members, medications, medicationLogs, meals, healthMetrics, journals</span>,
             mã mời <span class="font-mono text-xs">${escapeHtml(family.inviteCode || "(không có)")}</span> và document hộ gia đình.
           </p>
@@ -301,7 +305,7 @@ export async function renderFamilies(container) {
     const keyword = (searchInput?.value || "").trim().toLowerCase();
     const filtered = familiesCache.filter((f) => {
       if (!keyword) return true;
-      const name = String(f.familyName || "").toLowerCase();
+      const name = String(getFamilyName(f)).toLowerCase();
       const code = String(f.inviteCode || "").toLowerCase();
       return name.includes(keyword) || code.includes(keyword);
     });
@@ -325,7 +329,7 @@ export async function renderFamilies(container) {
         (f) => `
         <tr class="hover:bg-slate-50/70 transition">
           <td class="px-4 py-3">
-            <div class="font-medium text-slate-900">${escapeHtml(f.familyName || "Chưa đặt tên")}</div>
+            <div class="font-medium text-slate-900">${escapeHtml(getFamilyName(f, "Chưa đặt tên"))}</div>
             <div class="text-xs text-slate-400 font-mono">${escapeHtml(f.id)}</div>
           </td>
           <td class="px-4 py-3">
